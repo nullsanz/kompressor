@@ -145,7 +145,7 @@ export default function ResultComparison({
   const PRESET_SHORTCUTS = [
     { id: 'ig_instant_patch', label: 'Instant Patch IG (0.5s)', icon: <Sparkles className="w-3.5 h-3.5 text-purple-700 shrink-0" /> },
     { id: 'ig_hdr_silau_patch', label: 'HDR Silau DV Patch', icon: <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" /> },
-    { id: 'khususwa', label: 'Status WA 1080p', icon: <MessageCircle className="w-3.5 h-3.5 text-emerald-700 shrink-0" /> },
+    { id: 'khususwa', label: 'Status WA ≤15MB (1080p)', icon: <MessageCircle className="w-3.5 h-3.5 text-emerald-700 shrink-0" /> },
     { id: 'hdrwa', label: 'WA Kinclong (Luminescence)', icon: <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" /> },
     { id: 'khususig30k', label: 'Story IG Re-Encode 1080p', icon: <Instagram className="w-3.5 h-3.5 text-purple-700 shrink-0" /> },
     { id: 'tiktok', label: 'TikTok 9:16 Anti-Blur', icon: <Music2 className="w-3.5 h-3.5 text-rose-700 shrink-0" /> },

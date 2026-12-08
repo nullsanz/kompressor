@@ -5,6 +5,7 @@ import {
   patchMp4ContainerLossless,
   patchHevcDolbyVisionInstant
 } from './instantPatchEngine.js';
+import { computeWaAutoFitPlan } from '../utils/waAutoFitPlan.js';
 
 let ffmpeg = null;
 let isLoaded = false;
@@ -116,6 +117,7 @@ export async function processVideo({
   customSettings,
   trimRange, // { start: 0, end: 30, duration: 30 }
   totalDuration = 0,
+  sourceMetadata = null,
   onProgress,
   onLog
 }) {
@@ -278,8 +280,47 @@ export async function processVideo({
     // Audio
     args.push('-c:a', 'aac');
     args.push('-b:a', customSettings.audioBitrate || '128k');
+  } else if (preset.targetMaxSizeMB) {
+    const mp4Info = sourceMetadata?.mp4Info || null;
+    const rawDuration = totalDuration || mp4Info?.durationSec || 30;
+    const avgKbps = mp4Info?.avgBitrateMbps
+      ? Math.round(mp4Info.avgBitrateMbps * 1000)
+      : (file.size && rawDuration > 0 ? Math.round((file.size * 8) / (rawDuration * 1000)) : 0);
+    const plan = computeWaAutoFitPlan({
+      durationSec: detectedDuration > 0 ? detectedDuration : rawDuration,
+      sourceVideoKbps: avgKbps,
+      sourceFps: mp4Info?.fps || 60,
+      targetMaxMB: preset.targetMaxSizeMB,
+      maxPeakKbps: preset.maxPeakKbps || 7200
+    });
+
+    onLog(
+      `[WA Auto-Fit] Durasi=${plan.safeDurSec.toFixed(1)}s | CRF=${plan.crf} Cap=${plan.cappedVidKbps}k | Audio=${plan.audioKbps}k | GOP=${plan.gop} (1080p & FPS asli utuh ≤ 15 MB)`
+    );
+
+    args.push(
+      '-crf', String(plan.crf),
+      '-maxrate', `${plan.cappedVidKbps}k`,
+      '-bufsize', `${plan.bufsizeKbps}k`,
+      '-preset', preset.preset || 'veryfast',
+      '-g', String(plan.gop),
+      '-keyint_min', String(plan.keyintMin)
+    );
+    if (preset.x264Params) {
+      args.push('-x264-params', preset.x264Params);
+    }
+    if (preset.scaleFilter) {
+      args.push('-vf', preset.scaleFilter);
+    }
+    if (preset.extraArgs && preset.extraArgs.length > 0) {
+      args.push(...preset.extraArgs);
+    }
+    args.push('-c:a', 'aac', '-b:a', `${plan.audioKbps}k`);
+    if (preset.audioSampleRate) {
+      args.push('-ar', preset.audioSampleRate);
+    }
   } else {
-    // Gunakan Preset bawaan (Dioptimasi ultrafast untuk browser WASM tanpa penurunan kualitas)
+    // Gunakan Preset bawaan (Dioptimasi ultrafast/veryfast untuk browser WASM tanpa penurunan kualitas)
     args.push('-crf', String(preset.crf || 20));
     args.push('-preset', preset.preset || 'ultrafast');
 
